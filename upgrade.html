@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
 <meta name="robots" content="noindex">
 <title>Lab path trial, upgrade</title>
-<link rel="stylesheet" href="trial.css">
+<link rel="stylesheet" href="trial.css?v=3">
 </head>
 <body>
 <h1>Lab path trial, with upgrade-insecure-requests</h1>
@@ -24,6 +24,7 @@
 <table><tbody id="out"></tbody></table>
 <label for="json">Saved runs in this browser: <span id="count">0</span></label>
 <textarea id="json" readonly></textarea>
-<script src="trial.js"></script>
+<p>Page version: <span id="version">old</span></p>
+<script src="trial.js?v=3"></script>
 </body>
 </html>

@@ -1,5 +1,6 @@
 'use strict';
 const AGENT = 'http://127.0.0.1:7700';
+const PAGE = '3';
 const $ = (id) => document.getElementById(id);
 const KEY = 'lab-trial-runs';
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
@@ -52,8 +53,13 @@ async function call(path, init = {}, seconds = 60) {
 async function start() {
   const code = $('code').value.trim(), kind = $('kind').value;
   if (!code) { $('say').textContent = 'Type the pairing code first.'; return; }
+  if (kind === 'block' && state(await permissions()) === 'granted') {
+    $('out').innerHTML = '';
+    $('say').textContent = 'STOP: this browser still allows the page, so it cannot ask you. Reset the permission first, or use a private window. Nothing was saved.';
+    return;
+  }
   $('run').disabled = true; $('out').innerHTML = '';
-  run = { page: location.href, kind, computer: $('pc').value, time: new Date().toISOString(), steps: [] };
+  run = { page: location.href, pageVersion: PAGE, kind, computer: $('pc').value, time: new Date().toISOString(), steps: [] };
   const H = { 'X-Pairing-Code': code }, J = { ...H, 'Content-Type': 'application/json' };
   const post = (path, headers = J, s = 60) => call(path, { method: 'POST', headers, body: '{"exercise":"t1"}' }, s);
 
@@ -65,10 +71,15 @@ async function start() {
   $('say').textContent = 'Waiting for the lab. Answer the question of the browser, if it asks.';
   let saw = state(before) === 'prompt', waiting = true;
   const watch = (async () => { while (waiting) { if (state(await permissions()) === 'prompt') saw = true; await new Promise((r) => setTimeout(r, 200)); } })();
-  const h = await call('/health', { headers: H });
+  let h = await call('/health', { headers: H });
   waiting = false; await watch;
   const after = await permissions();
   row('T3 the permission after', null, after);
+  // A slow answer to the question: the waiting connection can be closed before you select Allow. One new try is enough.
+  if (h.status === 0 && kind !== 'block' && state(after) === 'granted') {
+    row('T1 the first request failed after a slow Allow, so the page tries again', null, h);
+    h = await call('/health', { headers: H });
+  }
   if (kind === 'block') row('T3 the browser stops the request after Block', h.status === 0, h);
   else row('T1 the page reaches the agent', h.status === 200, h);
 
@@ -109,3 +120,5 @@ $('copy').addEventListener('click', async () => {
 });
 $('clear').addEventListener('click', () => { runs = []; save(runs); show(); $('out').innerHTML = ''; $('say').textContent = 'Deleted.'; });
 show();
+$('pc').value = /Windows/.test(navigator.userAgent) ? 'Windows' : /Mac OS X/.test(navigator.userAgent) ? 'Mac' : 'Debian';
+$('version').textContent = PAGE;
